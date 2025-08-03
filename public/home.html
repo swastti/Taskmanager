@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+    <style>
+        body {
+  font-family: Arial, sans-serif;
+  background: #f4f4f4;
+  margin: 0;
+  padding: 20px;
+}
+
+.container {
+  max-width: 700px;
+  margin: auto;
+  background: #fff;
+  padding: 30px;
+  border-radius: 10px;
+  box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+}
+
+.top-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+#taskForm input {
+  padding: 8px;
+  margin: 5px 0;
+  width: calc(100% - 20px);
+}
+
+button {
+  padding: 8px 12px;
+  margin: 5px 5px 5px 0;
+  cursor: pointer;
+}
+
+.logout-btn {
+  background: #c0392b;
+  color: white;
+  align-self: flex-end;
+  border: none;
+}
+
+    </style>
+<head>
+  <meta charset="UTF-8">
+  <title>Task Dashboard</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="container">
+    <h1>Welcome to Your Task Dashboard</h1>
+
+    <div class="top-bar">
+      <form id="taskForm">
+        <input type="text" id="title" placeholder="Task Title" required />
+        <input type="text" id="description" placeholder="Description" />
+        <input type="date" id="dueDate" />
+        <button type="submit">Add Task</button>
+      </form>
+
+      <div class="filter-buttons">
+        <button onclick="loadTasks()">All</button>
+        <button onclick="loadTasks('completed')">Completed</button>
+        <button onclick="loadTasks('incomplete')">Incomplete</button>
+      </div>
+
+      <button id="logoutBtn" class="logout-btn">Logout</button>
+    </div>
+
+    <ul id="taskList"></ul>
+  </div>
+
+  <script>
+    const taskList = document.getElementById('taskList');
+
+    document.getElementById('taskForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const title = document.getElementById('title').value;
+      const description = document.getElementById('description').value;
+      const dueDate = document.getElementById('dueDate').value;
+
+      const res = await fetch('/api/tasks', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ title, description, dueDate })
+      });
+
+      if (res.ok) {
+        loadTasks();
+        e.target.reset();
+      }
+    });
+
+    async function loadTasks(status = '') {
+      let url = '/api/tasks';
+      if (status) url += `?status=${status}`;
+
+      const res = await fetch(url, { credentials: 'include' });
+      const tasks = await res.json();
+
+      taskList.innerHTML = '';
+
+      tasks.forEach(task => {
+        const li = document.createElement('li');
+        li.innerHTML = `
+          <strong>${task.title}</strong> - ${task.description || ''} 
+          <br/>Due: ${task.dueDate ? new Date(task.dueDate).toLocaleDateString() : 'N/A'}
+          <br/>
+          <button onclick="toggleComplete('${task._id}')">
+            ${task.completed ? 'Mark Incomplete' : 'Mark Complete'}
+          </button>
+          <button onclick="editTask('${task._id}', '${task.title}', '${task.description}', '${task.dueDate}')">Edit</button>
+          <button onclick="deleteTask('${task._id}')">Delete</button>
+        `;
+        li.style.textDecoration = task.completed ? 'line-through' : 'none';
+        taskList.appendChild(li);
+      });
+    }
+
+    async function toggleComplete(id) {
+      await fetch(`/api/tasks/${id}/toggle`, {
+        method: 'PUT',
+        credentials: 'include'
+      });
+      loadTasks();
+    }
+
+    async function deleteTask(id) {
+      await fetch(`/api/tasks/${id}`, {
+        method: 'DELETE',
+        credentials: 'include'
+      });
+      loadTasks();
+    }
+
+    function editTask(id, currentTitle, currentDescription, currentDueDate) {
+      const newTitle = prompt('Edit title:', currentTitle);
+      if (!newTitle) return;
+
+      const newDescription = prompt('Edit description:', currentDescription);
+      const newDueDate = prompt('Edit due date (yyyy-mm-dd):', currentDueDate?.slice(0, 10));
+
+      fetch(`/api/tasks/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({
+          title: newTitle,
+          description: newDescription,
+          dueDate: newDueDate
+        })
+      }).then(() => loadTasks());
+    }
+
+    document.getElementById('logoutBtn').addEventListener('click', async () => {
+      await fetch('/api/logout', { method: 'POST', credentials: 'include' });
+      window.location.href = 'login.html';
+    });
+
+    // Load tasks on page load
+    window.onload = () => loadTasks();
+  </script>
+</body>
+</html>
+

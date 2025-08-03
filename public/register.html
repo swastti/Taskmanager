@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Register - Job Portal</title>
+</head>
+<body style="font-family:sans-serif; background:#f9f9f9; padding:40px;">
+
+  <h2 style="color:#004080;">Register</h2>
+
+  <form id="registerForm" style="max-width:400px; margin:auto; background:#fff; padding:20px; border-radius:8px; box-shadow:0 0 10px rgba(0,0,0,0.1);">
+    <input name="name" placeholder="Name" required style="width:100%; padding:10px; margin-bottom:10px;" />
+    <input name="email" placeholder="Email" required style="width:100%; padding:10px; margin-bottom:10px;" />
+    <input name="password" placeholder="Password" type="password" required style="width:100%; padding:10px; margin-bottom:20px;" />
+    <button type="submit" style="padding:10px 20px; background:#007bff; color:white; border:none; border-radius:5px;">Register</button>
+  </form>
+
+  <script>
+    document.getElementById('registerForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const formData = new FormData(e.target);
+      const data = Object.fromEntries(formData.entries());
+
+      const res = await fetch('/api/users/register', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(data)
+      });
+
+      const result = await res.json();
+      console.log(result);
+      alert(result.message || 'Registered successfully!');
+    });
+  </script>
+</body>
+</html>

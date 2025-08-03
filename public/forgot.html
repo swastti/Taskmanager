@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Forgot Password</title>
+</head>
+<body>
+  <h2>Forgot Password</h2>
+  
+  <form id="forgotForm">
+    <input 
+      type="email" 
+      name="email" 
+      placeholder="Enter your email" 
+      required 
+    /><br><br>
+    
+    <button type="submit">Send Reset Link</button>
+  </form>
+
+  <p id="msg" style="color: green;"></p>
+  <p id="error" style="color: red;"></p>
+
+  <script>
+    document.getElementById('forgotForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      // Clear any previous messages
+      document.getElementById('msg').innerText = '';
+      document.getElementById('error').innerText = '';
+
+      // Get form data
+      const formData = new FormData(e.target);
+      const data = Object.fromEntries(formData.entries());
+
+      try {
+        const res = await fetch('/api/users/forgot-password', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(data),
+        });
+
+        const result = await res.json();
+
+        if (res.ok) {
+          document.getElementById('msg').innerText = result.message || 'Check your email!';
+        } else {
+          document.getElementById('error').innerText = result.error || 'Something went wrong.';
+        }
+      } catch (err) {
+        document.getElementById('error').innerText = 'Server error or network issue.';
+        console.error(err);
+      }
+    });
+  </script>
+</body>
+</html>
